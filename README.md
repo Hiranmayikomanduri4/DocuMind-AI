@@ -1,37 +1,35 @@
-﻿# DocuMind AI – Intelligent Document Assistant
+# DocuMind AI � Intelligent Document Assistant
 
-An AI-powered document assistant that allows users to upload PDF documents and ask questions using natural language. It uses Retrieval-Augmented Generation (RAG) to generate answers grounded in document content.
+An AI-powered PDF assistant that lets users upload documents and ask questions in natural language. Built using Retrieval-Augmented Generation (RAG), Gemini AI, and Supabase vector search.
 
-## Problem Statement
+## Live Demo
 
-Reading and searching through large PDF documents is time-consuming. Traditional keyword search often fails to understand the context of a question, while general-purpose AI models may generate answers that are not supported by the source document.
+- **Frontend:** [Open DocuMind AI](https://docu-mind-ai-green.vercel.app)
+- **Backend API:** [Backend](https://documind-ai-63p7.onrender.com)
+- **API Documentation:** [View API Docs](https://documind-ai-63p7.onrender.com/docs)
+## Screenshots
 
-## Solution
+### Home
+![DocuMind AI Home](assets/home.png)
 
-DocuMind AI solves this problem using a RAG pipeline:
+### Document Library
+![Document Library](assets/library.png)
 
-1. Upload a PDF document.
-2. Extract text and page information.
-3. Split the extracted text into smaller chunks.
-4. Generate vector embeddings for each chunk.
-5. Store embeddings in ChromaDB.
-6. Retrieve relevant chunks when a user asks a question.
-7. Pass the retrieved context to a local LLM.
-8. Generate an answer with document source information.
+### AI Answers with Sources
+![AI Answers](assets/answers.png)
 
 ## Features
 
-- PDF document upload
-- Automatic PDF text extraction
-- Text chunking with overlap
-- Semantic search using embeddings
-- Retrieval-Augmented Generation (RAG)
-- Document-grounded question answering
-- Source page references
-- Document library
-- Document selection
-- Document deletion
-- Local AI model integration
+- Upload and process PDF documents
+- Extract text and page numbers using PyMuPDF
+- Intelligent text chunking
+- Generate embeddings using Gemini
+- Store document vectors in Supabase with pgvector
+- Semantic similarity search
+- Document-grounded AI question answering
+- Page-level source references
+- Document library and deletion
+- Cloud deployment
 
 ## Tech Stack
 
@@ -39,12 +37,13 @@ DocuMind AI solves this problem using a RAG pipeline:
 |---|---|
 | Frontend | React, Vite |
 | Backend | Python, FastAPI |
-| LLM | Ollama – Qwen 2.5 1.5B |
-| Embeddings | Ollama – nomic-embed-text |
-| Vector Database | ChromaDB |
+| LLM | Google Gemini 3.5 Flash Lite |
+| Embeddings | Gemini Embedding 001 |
+| Database | Supabase PostgreSQL |
+| Vector Search | pgvector |
 | PDF Processing | PyMuPDF |
-| API Communication | REST API |
-| Version Control | Git |
+| Frontend Hosting | Vercel |
+| Backend Hosting | Render |
 
 ## Architecture
 
@@ -53,44 +52,58 @@ DocuMind AI solves this problem using a RAG pipeline:
                |
                v
         REACT FRONTEND
+            VERCEL
                |
                v
          FASTAPI BACKEND
+            RENDER
                |
-        PDF UPLOAD / QUERY
+         PDF UPLOAD
                |
                v
-         PDF EXTRACTION
+        PDF TEXT EXTRACTION
                |
                v
           TEXT CHUNKING
                |
                v
-        EMBEDDING GENERATION
+       GEMINI EMBEDDINGS
                |
                v
-            CHROMADB
+       SUPABASE + PGVECTOR
                |
         USER QUESTION
                |
                v
-        QUERY EMBEDDING
+       QUERY EMBEDDING
                |
                v
-       SEMANTIC RETRIEVAL
+        VECTOR SEARCH
                |
                v
-       RETRIEVED CONTEXT
+       RELEVANT CHUNKS
                |
                v
-         OLLAMA LLM
+       GEMINI GENERATION
                |
                v
-       GROUNDED ANSWER
+       ANSWER + PAGE SOURCES
                |
                v
          REACT FRONTEND
 ```
+
+## How RAG Works
+
+1. The user uploads a PDF.
+2. PyMuPDF extracts text and page information.
+3. The backend divides the text into chunks.
+4. Gemini generates embeddings for each chunk.
+5. Supabase stores the chunks and their vectors.
+6. The user's question is converted into an embedding.
+7. pgvector retrieves the most relevant chunks.
+8. Gemini generates an answer using the retrieved document context.
+9. The frontend displays the answer and source page references.
 
 ## Project Structure
 
@@ -108,76 +121,81 @@ DocuMind-AI/
 |   |-- src/
 |   |   |-- services/
 |   |   |-- App.jsx
-|   |   |-- App.css
-|   |   |-- index.css
 |   |-- package.json
+|
+|-- assets/
+|   |-- home.png
+|   |-- library.png
+|   |-- answers.png
 |
 |-- .gitignore
 |-- README.md
 ```
 
-## Prerequisites
+## Run Locally
 
-Install the following before running the project:
+### Prerequisites
 
 - Python 3.13+
 - Node.js and npm
-- Ollama
-- Git
-
-## Installation and Setup
+- Supabase account
+- Google Gemini API key
 
 ### 1. Clone the repository
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
+git clone https://github.com/Hiranmayikomanduri4/DocuMind-AI.git
 cd DocuMind-AI
 ```
 
-### 2. Set up the Python environment
+### 2. Configure backend
+
+Create a virtual environment:
 
 ```powershell
 python -m venv .venv
 & ".venv\Scripts\Activate.ps1"
 ```
 
-### 3. Install backend dependencies
+Install dependencies:
 
 ```powershell
 cd backend
 pip install -r requirements.txt
 ```
 
-### 4. Download the Ollama models
+Create `backend/.env`:
 
-Install Ollama and run:
-
-```bash
-ollama pull qwen2.5:1.5b
-ollama pull nomic-embed-text
+```env
+SUPABASE_URL=your_supabase_project_url
+SUPABASE_SECRET_KEY=your_supabase_secret_key
+GEMINI_API_KEY=your_gemini_api_key
+FRONTEND_URL=http://localhost:5173
 ```
 
-Make sure the Ollama service is running.
+Never commit your `.env` file or expose secret keys.
 
-### 5. Start the backend
+### 3. Start backend
 
 From the backend directory:
 
-```bash
+```powershell
 uvicorn app.main:app --reload
 ```
 
-Backend URL:
+Backend: http://127.0.0.1:8000
 
-http://127.0.0.1:8000
+API documentation: http://127.0.0.1:8000/docs
 
-API documentation:
+### 4. Configure frontend
 
-http://127.0.0.1:8000/docs
+Create `frontend/.env`:
 
-### 6. Start the frontend
+```env
+VITE_API_BASE_URL=http://127.0.0.1:8000
+```
 
-Open another terminal:
+Install dependencies and start:
 
 ```powershell
 cd frontend
@@ -185,9 +203,7 @@ npm install
 npm run dev
 ```
 
-Frontend URL:
-
-http://localhost:5173
+Frontend: http://localhost:5173
 
 ## API Endpoints
 
@@ -195,43 +211,33 @@ http://localhost:5173
 |---|---|---|
 | GET | `/` | Backend welcome |
 | GET | `/health` | Health check |
-| POST | `/chat/` | General AI chat |
 | POST | `/documents/upload` | Upload PDF |
 | GET | `/documents/` | List documents |
 | DELETE | `/documents/{document_id}` | Delete document |
 | POST | `/ask/` | Ask questions about a document |
 
-## How RAG Works
-
-RAG combines information retrieval with language generation.
-
-Instead of asking the language model to answer using only its internal knowledge, DocuMind AI retrieves relevant information from the uploaded PDF and supplies it as context.
-
-This helps produce answers that are grounded in the document.
-
 ## Current Limitations
 
-- Only text-based PDFs are supported.
-- Scanned PDFs requiring OCR are not currently supported.
-- The AI model runs locally through Ollama.
-- Answer accuracy depends on document quality and retrieval relevance.
-- Source snippets are provided, but generated citations should be independently verified.
+- Supports text-based PDFs; scanned PDFs requiring OCR are not supported.
+- Answer quality depends on document quality and retrieval relevance.
+- Gemini API usage is subject to applicable quotas and limits.
+- Free hosting services may experience cold starts.
+- Avoid uploading confidential documents to services whose data-handling terms you have not reviewed.
 
 ## Future Improvements
 
 - OCR support for scanned PDFs
-- Improved source citation validation
+- Improved citation validation
 - Chat history
-- Streaming AI responses
-- Support for multiple document querying
+- Streaming responses
+- Multi-document question answering
+- User authentication
 - Document preview
-- Authentication and user management
-- Docker-based deployment
 
 ## Author
 
-Developed as a portfolio project to demonstrate practical skills in Python backend development, React, LLM integration, vector databases, and Retrieval-Augmented Generation.
+Developed as a portfolio project demonstrating skills in Python, FastAPI, React, Generative AI, vector databases, cloud deployment, and Retrieval-Augmented Generation.
 
 ---
 
-**DocuMind AI – Making document understanding faster with AI.**
+**DocuMind AI � Making document understanding faster with AI.**
