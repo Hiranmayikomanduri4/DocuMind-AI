@@ -1,12 +1,13 @@
-﻿import uuid
+import uuid
 
 from app.services.pdf_service import extract_text_from_pdf
 from app.services.chunk_service import create_chunks
 from app.services.embedding_service import generate_embedding
 from app.services.vector_service import store_chunks
+from app.services.document_registry import save_document
 
 
-async def process_document(file_path: str):
+async def process_document(file_path: str, filename: str):
     # 1. Extract text from PDF
     pages = extract_text_from_pdf(file_path)
 
@@ -26,9 +27,17 @@ async def process_document(file_path: str):
         vector = await generate_embedding(chunk["text"])
         embeddings.append(vector)
 
-    # 4. Store chunks and embeddings
+    # 4. Create document record before storing chunks
     document_id = str(uuid.uuid4())
 
+    save_document({
+        "document_id": document_id,
+        "filename": filename,
+        "total_pages": len(pages),
+        "total_chunks": len(chunks)
+    })
+
+    # 5. Store chunks and embeddings
     stored_count = store_chunks(
         chunks=chunks,
         embeddings=embeddings,

@@ -1,7 +1,15 @@
-﻿import httpx
+import os
+from pathlib import Path
+from dotenv import load_dotenv
+from google import genai
 
-OLLAMA_URL = "http://localhost:11434/api/chat"
-MODEL_NAME = "qwen2.5:1.5b"
+ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
+load_dotenv(ENV_FILE)
+
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+MODEL_NAME = "gemini-3.5-flash-lite"
+
+client = genai.Client(api_key=GEMINI_API_KEY) if GEMINI_API_KEY else None
 
 
 async def generate_answer(question: str) -> str:
@@ -31,7 +39,10 @@ Rules:
    "The uploaded document does not contain enough information to answer this question."
 7. Keep the answer clear and concise.
 """
+
     user_prompt = f"""
+{system_prompt}
+
 DOCUMENT CONTEXT:
 {context}
 
@@ -42,25 +53,26 @@ Answer using the document context and include page citations.
 """
 
     return await generate_response([
-        {"role": "system", "content": system_prompt},
         {"role": "user", "content": user_prompt}
     ])
 
 
 async def generate_response(messages: list[dict]) -> str:
-    payload = {
-        "model": MODEL_NAME,
-        "messages": messages,
-        "stream": False
-    }
+    if client is None:
+        raise RuntimeError("GEMINI_API_KEY environment variable is not configured.")
 
-    async with httpx.AsyncClient(timeout=180.0) as client:
-        response = await client.post(
-            OLLAMA_URL,
-            json=payload
-        )
-        response.raise_for_status()
+    prompt = "\n\n".join(
+        f"{message['role'].upper()}:\n{message['content']}"
+        for message in messages
+    )
 
-        result = response.json()
+    response = await client.aio.models.generate_content(
+        model=MODEL_NAME,
+        contents=prompt
+    )
 
-        return result["message"]["content"]
+    if not response.text:
+        raise RuntimeError("Gemini returned an empty response.")
+
+    return response.text.strip()
+

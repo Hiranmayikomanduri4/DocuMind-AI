@@ -1,4 +1,4 @@
-﻿from app.services.embedding_service import generate_embedding
+from app.services.embedding_service import generate_embedding
 from app.services.vector_service import search_chunks
 
 
@@ -16,7 +16,7 @@ async def retrieve_relevant_chunks(
     # 1. Convert the question into an embedding
     query_embedding = await generate_embedding(question)
 
-    # 2. Search ChromaDB for similar document chunks
+    # 2. Search Supabase for similar document chunks
     results = search_chunks(
         query_embedding=query_embedding,
         document_id=document_id,

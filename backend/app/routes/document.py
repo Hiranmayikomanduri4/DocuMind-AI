@@ -5,11 +5,9 @@ from fastapi import APIRouter, UploadFile, File, HTTPException
 
 from app.services.document_service import process_document
 from app.services.document_registry import (
-    save_document,
     get_documents,
     delete_document
 )
-from app.services.vector_service import delete_document_chunks
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
 
@@ -41,14 +39,10 @@ async def upload_pdf(file: UploadFile = File(...)):
             temp_file.write(content)
             temp_path = temp_file.name
 
-        result = await process_document(temp_path)
-
-        save_document({
-            "document_id": result["document_id"],
-            "filename": file.filename,
-            "total_pages": result["total_pages"],
-            "total_chunks": result["total_chunks"]
-        })
+        result = await process_document(
+            temp_path,
+            file.filename
+        )
 
         return {
             "message": "PDF processed and stored successfully",
@@ -90,8 +84,6 @@ def remove_document(document_id: str):
                 status_code=404,
                 detail="Document not found"
             )
-
-        delete_document_chunks(document_id)
 
         return {
             "message": "Document deleted successfully",

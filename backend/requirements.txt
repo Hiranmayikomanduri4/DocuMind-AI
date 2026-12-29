@@ -5,3 +5,7 @@ pymupdf
 httpx
 pydantic
 chromadb
+supabase
+google-genai
+
+python-dotenv

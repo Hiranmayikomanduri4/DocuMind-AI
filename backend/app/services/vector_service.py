@@ -1,13 +1,4 @@
-import chromadb
-
-client = chromadb.PersistentClient(
-    path="./chroma_db"
-)
-
-collection = client.get_or_create_collection(
-    name="documind_documents",
-    metadata={"hnsw:space": "cosine"}
-)
+from app.services.supabase_service import supabase
 
 
 def store_chunks(chunks, embeddings, document_id):
@@ -17,50 +8,40 @@ def store_chunks(chunks, embeddings, document_id):
     if not chunks:
         return 0
 
-    ids = [
-        f"{document_id}_chunk_{i}"
-        for i in range(len(chunks))
+    rows = [
+        {
+            "document_id": document_id,
+            "text": chunk["text"],
+            "page_number": chunk["page_number"],
+            "embedding": embedding
+        }
+        for chunk, embedding in zip(chunks, embeddings)
     ]
 
-    collection.upsert(
-        ids=ids,
-        documents=[chunk["text"] for chunk in chunks],
-        embeddings=embeddings,
-        metadatas=[
-            {
-                "document_id": document_id,
-                "page_number": chunk["page_number"]
-            }
-            for chunk in chunks
-        ]
-    )
+    supabase.table("document_chunks").insert(rows).execute()
 
-    return len(chunks)
+    return len(rows)
 
 
 def search_chunks(query_embedding, document_id, n_results=3):
-    results = collection.query(
-        query_embeddings=[query_embedding],
-        n_results=n_results,
-        where={"document_id": document_id}
-    )
+    response = supabase.rpc(
+        "match_document_chunks",
+        {
+            "query_embedding": query_embedding,
+            "match_document_id": document_id,
+            "match_count": n_results
+        }
+    ).execute()
 
-    matches = []
-
-    if not results["ids"] or not results["ids"][0]:
-        return matches
-
-    for i in range(len(results["ids"][0])):
-        matches.append({
-            "text": results["documents"][0][i],
-            "page_number": results["metadatas"][0][i]["page_number"],
-            "distance": results["distances"][0][i]
-        })
-
-    return matches
+    return response.data or []
 
 
 def delete_document_chunks(document_id):
-    collection.delete(
-        where={"document_id": document_id}
+    response = (
+        supabase.table("document_chunks")
+        .delete()
+        .eq("document_id", document_id)
+        .execute()
     )
+
+    return len(response.data or [])
